@@ -1,6 +1,6 @@
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Plus, Users, Search, Pencil, Trash2, Music } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -26,6 +26,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function ArtistsIndex({ artists, filters }: Props) {
+    const isAdmin = usePage<SharedData>().props.auth.user.role === 'admin';
     const [search, setSearch] = useState(filters.search);
     const previousSearch = useRef(search);
 
@@ -47,12 +48,6 @@ export default function ArtistsIndex({ artists, filters }: Props) {
 
         return () => clearTimeout(timeout);
     }, [search]);
-
-    const filteredArtists = artists.data.filter((artist) =>
-        `${artist.artist_name} ${artist.artist_code}`
-            .toLowerCase()
-            .includes(search.toLowerCase())
-    );
 
     function deleteArtist(id: number) {
         if (confirm('Are you sure you want to delete this artist?')) {
@@ -81,13 +76,15 @@ export default function ArtistsIndex({ artists, filters }: Props) {
                         </p>
                     </div>
 
-                    <Link
-                        href="/artists/create"
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 font-bold text-black hover:bg-orange-400"
-                    >
-                        <Plus size={18} />
-                        Register Artist
-                    </Link>
+                    {isAdmin && (
+                        <Link
+                            href="/artists/create"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 font-bold text-black hover:bg-orange-400"
+                        >
+                            <Plus size={18} />
+                            Register Artist
+                        </Link>
+                    )}
                 </div>
 
                 <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -179,7 +176,7 @@ export default function ArtistsIndex({ artists, filters }: Props) {
                             </thead>
 
                             <tbody className="divide-y divide-white/5">
-                                {filteredArtists.map((artist) => (
+                                {artists.data.map((artist) => (
                                     <tr key={artist.id} className="hover:bg-white/[0.03]">
                                         <td className="px-6 py-5 font-semibold text-orange-400">
                                             {artist.artist_code}
@@ -219,13 +216,14 @@ export default function ArtistsIndex({ artists, filters }: Props) {
                                     </tr>
                                 ))}
 
-                                {filteredArtists.length === 0 && (
+                                {artists.data.length === 0 && (
                                     <tr>
                                         <td
                                             colSpan={5}
                                             className="px-6 py-12 text-center text-gray-500"
                                         >
-                                            No artists found. Register your first artist!
+                                            No artists found.
+                                            {isAdmin && ' Register your first artist!'}
                                         </td>
                                     </tr>
                                 )}

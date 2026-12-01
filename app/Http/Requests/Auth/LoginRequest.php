@@ -29,7 +29,6 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
-            'role' => ['required', 'string', 'in:admin,user'],
         ];
     }
 
@@ -50,7 +49,6 @@ class LoginRequest extends FormRequest
         if (! Auth::attempt([
             ...$identity,
             'password' => $this->input('password'),
-            'role' => $this->input('role'),
         ], $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 

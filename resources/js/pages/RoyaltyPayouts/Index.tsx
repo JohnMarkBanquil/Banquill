@@ -1,6 +1,8 @@
 
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
+import RoyaltyPayoutPaymentDialog from '@/components/royalty-payout-payment-dialog';
 import { Plus, Pencil, Trash2, Wallet } from 'lucide-react';
 
 type Payout = {
@@ -10,6 +12,9 @@ type Payout = {
     platform_commission: string;
     net_payout: string;
     payout_status: string;
+    payment_method: string | null;
+    payment_reference: string | null;
+    paid_at: string | null;
     music_track: {
         track_title: string;
         track_isrc: string;
@@ -20,6 +25,8 @@ type Payout = {
 };
 
 export default function Index({ payouts }: { payouts: Payout[] }) {
+    const [payingPayoutId, setPayingPayoutId] = useState<number | null>(null);
+
     const deletePayout = (id: number) => {
         if (confirm('Are you sure you want to delete this payout?')) {
             router.delete(`/royalty-payouts/${id}`);
@@ -69,6 +76,7 @@ export default function Index({ payouts }: { payouts: Payout[] }) {
                                     <th className="p-3">Commission</th>
                                     <th className="p-3">Net Payout</th>
                                     <th className="p-3">Status</th>
+                                    <th className="p-3">Payment</th>
                                     <th className="p-3">Actions</th>
                                 </tr>
                             </thead>
@@ -103,6 +111,31 @@ export default function Index({ payouts }: { payouts: Payout[] }) {
                                             </span>
                                         </td>
                                         <td className="p-3">
+                                            {payout.payout_status === 'Pending' ? (
+                                                <button
+                                                    className="whitespace-nowrap rounded-lg bg-orange-500 px-3 py-2 text-xs font-semibold text-black hover:bg-orange-400"
+                                                    onClick={() => setPayingPayoutId(payout.id)}
+                                                    type="button"
+                                                >
+                                                    Record payment
+                                                </button>
+                                            ) : (
+                                                <div className="text-xs text-gray-300">
+                                                    <p>{payout.payment_method ?? 'Recorded'}</p>
+                                                    {payout.payment_reference && (
+                                                        <p className="text-gray-500">
+                                                            Ref: {payout.payment_reference}
+                                                        </p>
+                                                    )}
+                                                    {payout.paid_at && (
+                                                        <p className="text-gray-500">
+                                                            {new Date(payout.paid_at).toLocaleDateString()}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </td>
+                                        <td className="p-3">
                                             <div className="flex gap-3">
                                                 <Link
                                                     href={`/royalty-payouts/${payout.id}/edit`}
@@ -123,7 +156,7 @@ export default function Index({ payouts }: { payouts: Payout[] }) {
 
                                 {payouts.length === 0 && (
                                     <tr>
-                                        <td colSpan={8} className="p-8 text-center text-gray-400">
+                                        <td colSpan={9} className="p-8 text-center text-gray-400">
                                             No payout records yet.
                                         </td>
                                     </tr>
@@ -133,6 +166,10 @@ export default function Index({ payouts }: { payouts: Payout[] }) {
                     </div>
                 </div>
             </div>
+            <RoyaltyPayoutPaymentDialog
+                payoutId={payingPayoutId}
+                onClose={() => setPayingPayoutId(null)}
+            />
         </AppLayout>
     );
 }

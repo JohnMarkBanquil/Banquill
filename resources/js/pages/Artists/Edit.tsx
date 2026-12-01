@@ -90,9 +90,13 @@ export default function EditArtist({ artist }: Props) {
                             </label>
 
                             <input
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]{11}"
+                                maxLength={11}
                                 value={data.bank_account}
                                 onChange={(e) =>
-                                    setData('bank_account', e.target.value)
+                                    setData('bank_account', e.target.value.replace(/[^0-9]/g, '').slice(0, 11))
                                 }
                                 className="w-full rounded-xl border border-white/10 bg-[#202024] px-4 py-3 text-white outline-none focus:border-orange-500"
                             />

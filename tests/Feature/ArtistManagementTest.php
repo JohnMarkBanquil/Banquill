@@ -18,12 +18,12 @@ class ArtistManagementTest extends TestCase
 
         $this->post('/artists', [
             'artist_name' => ' Artist Example ',
-            'bank_account' => ' 123-45 67 ',
+            'bank_account' => '12345678901',
         ])->assertRedirect('/artists');
 
         $this->assertDatabaseHas('artists', [
             'artist_name' => 'Artist Example',
-            'bank_account' => '1234567',
+            'bank_account' => '12345678901',
         ]);
 
         $artist = Artist::query()->firstOrFail();
@@ -37,14 +37,29 @@ class ArtistManagementTest extends TestCase
 
         $this->put("/artists/{$artist->id}", [
             'artist_name' => 'Updated Artist',
-            'bank_account' => '99-88 77',
+            'bank_account' => '10987654321',
         ])->assertRedirect('/artists');
 
         $this->assertDatabaseHas('artists', [
             'id' => $artist->id,
             'artist_code' => $artist->artist_code,
             'artist_name' => 'Updated Artist',
-            'bank_account' => '998877',
+            'bank_account' => '10987654321',
+        ]);
+    }
+
+    public function test_artist_bank_account_must_contain_exactly_11_digits(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->post('/artists', [
+            'artist_name' => 'Invalid Account Artist',
+            'bank_account' => '12345',
+        ])
+            ->assertSessionHasErrors('bank_account');
+
+        $this->assertDatabaseMissing('artists', [
+            'artist_name' => 'Invalid Account Artist',
         ]);
     }
 
@@ -113,7 +128,7 @@ class ArtistManagementTest extends TestCase
         return Artist::query()->create([
             'artist_code' => sprintf('ART%06d', $suffix),
             'artist_name' => "Artist {$suffix}",
-            'bank_account' => (string) $suffix,
+            'bank_account' => str_pad((string) $suffix, 11, '0', STR_PAD_LEFT),
         ]);
     }
 }

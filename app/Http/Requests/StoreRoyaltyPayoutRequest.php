@@ -15,9 +15,9 @@ class StoreRoyaltyPayoutRequest extends FormRequest
     {
         return [
             'track_id' => 'required|exists:music_tracks,id',
-            'total_streams' => 'required|integer|min:10000',
-            'rate_per_stream' => 'required|numeric|min:0',
-            'platform_commission' => 'required|numeric|min:0',
+            'total_streams' => 'required|integer|min:10000|max:9007199254740991',
+            'rate_per_stream' => 'required|numeric|min:0|max:999999.999999',
+            'platform_commission' => 'required|numeric|min:0|max:999999999999.99',
         ];
     }
 

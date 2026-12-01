@@ -51,12 +51,6 @@ export default function TracksIndex({ tracks, filters }: Props) {
         return () => clearTimeout(timeout);
     }, [search]);
 
-    const filteredTracks = tracks.data.filter((track) =>
-        `${track.track_title} ${track.track_isrc} ${track.artist?.artist_name ?? ''}`
-            .toLowerCase()
-            .includes(search.toLowerCase())
-    );
-
     function deleteTrack(id: number) {
         if (confirm('Are you sure you want to delete this track?')) {
             router.delete(`/music-tracks/${id}`);
@@ -140,7 +134,7 @@ export default function TracksIndex({ tracks, filters }: Props) {
                             </thead>
 
                             <tbody className="divide-y divide-white/5">
-                                {filteredTracks.map((track) => (
+                                {tracks.data.map((track) => (
                                     <tr key={track.id} className="hover:bg-white/[0.03]">
                                         <td className="whitespace-nowrap px-6 py-5 font-semibold">
                                             <div className="flex items-center gap-3">
@@ -180,7 +174,7 @@ export default function TracksIndex({ tracks, filters }: Props) {
                                     </tr>
                                 ))}
 
-                                {filteredTracks.length === 0 && (
+                                {tracks.data.length === 0 && (
                                     <tr>
                                         <td colSpan={4} className="px-6 py-12 text-center text-gray-500">
                                             No music tracks found. Add your first song!

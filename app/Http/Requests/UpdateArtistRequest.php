@@ -18,8 +18,8 @@ class UpdateArtistRequest extends FormRequest
             'bank_account' => [
                 'required',
                 'string',
-                'max:255',
-                'regex:/[A-Za-z0-9]/',
+                'size:11',
+                'regex:/^[0-9]{11}$/',
             ],
         ];
     }
@@ -29,7 +29,8 @@ class UpdateArtistRequest extends FormRequest
         return [
             'artist_name.required' => 'Artist name is required.',
             'bank_account.required' => 'Bank account is required.',
-            'bank_account.regex' => 'Bank account must contain at least one letter or number.',
+            'bank_account.size' => 'Bank account must contain exactly 11 digits.',
+            'bank_account.regex' => 'Bank account must contain exactly 11 digits.',
         ];
     }
 }

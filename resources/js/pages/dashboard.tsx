@@ -2,7 +2,9 @@
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { type SharedData } from '@/types';
+import RoyaltyPayoutPaymentDialog from '@/components/royalty-payout-payment-dialog';
 import {
     Users,
     Music,
@@ -15,6 +17,7 @@ import {
     CheckCircle2,
     Music2,
     DollarSign,
+    Lock,
 } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -27,8 +30,8 @@ const breadcrumbs: BreadcrumbItem[] = [
 interface DashboardStats {
     totalArtists: number;
     totalTracks: number;
-    totalStreams: number;
-    totalPayouts: number;
+    totalStreams?: number;
+    totalPayouts?: number;
 }
 
 interface Payout {
@@ -38,6 +41,9 @@ interface Payout {
     streams: number;
     amount: number;
     status: string;
+    payment_method: string | null;
+    payment_reference: string | null;
+    paid_at: string | null;
 }
 
 interface MonthlyPayout {
@@ -57,6 +63,7 @@ export default function Dashboard({
     monthlyPayouts,
 }: Props) {
     const isAdmin = usePage<SharedData>().props.auth.user.role === 'admin';
+    const [payingPayoutId, setPayingPayoutId] = useState<number | null>(null);
 
     const formatNumber = (value: number) =>
         Number(value).toLocaleString('en-PH');
@@ -82,20 +89,20 @@ export default function Dashboard({
             color: 'text-blue-400',
             bg: 'bg-blue-400/10',
         },
-        {
+        ...(isAdmin ? [{
             title: 'Total Streams',
-            value: formatNumber(stats.totalStreams),
+            value: formatNumber(stats.totalStreams ?? 0),
             icon: TrendingUp,
             color: 'text-green-400',
             bg: 'bg-green-400/10',
         },
         {
             title: 'Total Payouts',
-            value: formatCurrency(stats.totalPayouts),
+            value: formatCurrency(stats.totalPayouts ?? 0),
             icon: Wallet,
             color: 'text-purple-400',
             bg: 'bg-purple-400/10',
-        },
+        }] : []),
     ];
 
     const maxMonthlyTotal = Math.max(
@@ -142,20 +149,20 @@ export default function Dashboard({
                         return (
                             <div
                                 key={stat.title}
-                                className="rounded-2xl border border-white/10 bg-[#151518] p-5 transition hover:border-orange-500/40"
+                                className="min-w-0 rounded-2xl border border-white/10 bg-[#151518] p-5 transition hover:border-orange-500/40"
                             >
                                 <div className="flex items-center justify-between">
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="text-sm text-gray-400">
                                             {stat.title}
                                         </p>
 
-                                        <h2 className="mt-3 text-2xl font-bold">
+                                        <h2 className="mt-3 break-all text-2xl font-bold">
                                             {stat.value}
                                         </h2>
                                     </div>
 
-                                    <div className={`rounded-xl p-3 ${stat.bg}`}>
+                                    <div className={`shrink-0 rounded-xl p-3 ${stat.bg}`}>
                                         <Icon className={stat.color} size={25} />
                                     </div>
                                 </div>
@@ -168,7 +175,7 @@ export default function Dashboard({
                 <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-3">
 
                     {/* ROYALTY OVERVIEW */}
-                    <div className={`rounded-2xl border border-white/10 bg-[#151518] p-6 ${isAdmin ? 'xl:col-span-2' : 'xl:col-span-3'}`}>
+                    {isAdmin && <div className="rounded-2xl border border-white/10 bg-[#151518] p-6 xl:col-span-2">
                         <div className="flex items-center justify-between">
                             <div>
                                 <h2 className="text-lg font-bold">
@@ -212,10 +219,10 @@ export default function Dashboard({
                                 Based on recorded royalty payouts.
                             </p>
                         </div>
-                    </div>
+                    </div>}
 
                     {/* QUICK ACTIONS */}
-                    {isAdmin && <div className="rounded-2xl border border-white/10 bg-[#151518] p-6">
+                    <div className={`rounded-2xl border border-white/10 bg-[#151518] p-6 ${isAdmin ? '' : 'xl:col-span-3'}`}>
                         <h2 className="text-lg font-bold">
                             Quick Actions
                         </h2>
@@ -226,58 +233,80 @@ export default function Dashboard({
 
                         <div className="mt-6 space-y-3">
                             <Link
-                                href="/artists/create"
+                                href={isAdmin ? '/artists/create' : '/artists'}
                                 className="flex items-center justify-between rounded-xl border border-white/10 bg-[#202024] p-4 transition hover:border-orange-500/50 hover:bg-orange-500/5"
                             >
                                 <div className="flex items-center gap-3">
                                     <Users className="text-orange-500" size={21} />
                                     <span className="text-sm font-medium">
-                                        Register Artist
+                                        {isAdmin ? 'Register Artist' : 'Manage Artists'}
                                     </span>
                                 </div>
                                 <ArrowUpRight size={18} className="text-gray-400" />
                             </Link>
 
                             <Link
-                                href="/music-tracks/create"
+                                href={isAdmin ? '/music-tracks/create' : '/music-tracks'}
                                 className="flex items-center justify-between rounded-xl border border-white/10 bg-[#202024] p-4 transition hover:border-orange-500/50 hover:bg-orange-500/5"
                             >
                                 <div className="flex items-center gap-3">
                                     <Music2 className="text-orange-500" size={21} />
                                     <span className="text-sm font-medium">
-                                        Add Music Track
+                                        {isAdmin ? 'Add Music Track' : 'Manage Music Tracks'}
                                     </span>
                                 </div>
                                 <ArrowUpRight size={18} className="text-gray-400" />
                             </Link>
 
-                            <Link
-                                href="/royalty-payouts/create"
-                                className="flex items-center justify-between rounded-xl border border-white/10 bg-[#202024] p-4 transition hover:border-orange-500/50 hover:bg-orange-500/5"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <DollarSign className="text-orange-500" size={21} />
-                                    <span className="text-sm font-medium">
-                                        Create Payout
+                            {!isAdmin && (
+                                <div
+                                    aria-disabled="true"
+                                    className="flex cursor-not-allowed items-center justify-between rounded-xl border border-white/10 bg-[#202024] p-4 opacity-60"
+                                    title="Royalty payout access is restricted to administrators."
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <Lock className="text-purple-400" size={21} />
+                                        <span className="text-sm font-medium">
+                                            Royalty Payouts
+                                        </span>
+                                    </div>
+                                    <span className="text-xs text-gray-400">
+                                        Admin only
                                     </span>
                                 </div>
-                                <ArrowUpRight size={18} className="text-gray-400" />
-                            </Link>
+                            )}
 
-                            <Link
-                                href="/royalty-payouts"
-                                className="flex items-center justify-between rounded-xl border border-white/10 bg-[#202024] p-4 transition hover:border-orange-500/50 hover:bg-orange-500/5"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <Wallet className="text-orange-500" size={21} />
-                                    <span className="text-sm font-medium">
-                                        View Payouts
-                                    </span>
-                                </div>
-                                <ArrowUpRight size={18} className="text-gray-400" />
-                            </Link>
+                            {isAdmin && (
+                                <>
+                                    <Link
+                                        href="/royalty-payouts/create"
+                                        className="flex items-center justify-between rounded-xl border border-white/10 bg-[#202024] p-4 transition hover:border-orange-500/50 hover:bg-orange-500/5"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <DollarSign className="text-orange-500" size={21} />
+                                            <span className="text-sm font-medium">
+                                                Create Payout
+                                            </span>
+                                        </div>
+                                        <ArrowUpRight size={18} className="text-gray-400" />
+                                    </Link>
+
+                                    <Link
+                                        href="/royalty-payouts"
+                                        className="flex items-center justify-between rounded-xl border border-white/10 bg-[#202024] p-4 transition hover:border-orange-500/50 hover:bg-orange-500/5"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <Wallet className="text-orange-500" size={21} />
+                                            <span className="text-sm font-medium">
+                                                View Payouts &amp; Record Payments
+                                            </span>
+                                        </div>
+                                        <ArrowUpRight size={18} className="text-gray-400" />
+                                    </Link>
+                                </>
+                            )}
                         </div>
-                    </div>}
+                    </div>
                 </div>
 
                 {/* RECENT PAYOUTS */}
@@ -311,6 +340,7 @@ export default function Dashboard({
                                     <th className="px-6 py-4">Streams</th>
                                     <th className="px-6 py-4">Net Payout</th>
                                     <th className="px-6 py-4">Status</th>
+                                    <th className="px-6 py-4">Payment</th>
                                 </tr>
                             </thead>
 
@@ -355,12 +385,40 @@ export default function Dashboard({
                                                     {payout.status}
                                                 </span>
                                             </td>
+
+                                            <td className="px-6 py-5">
+                                                {payout.status === 'Pending' && isAdmin ? (
+                                                    <button
+                                                        className="whitespace-nowrap rounded-lg bg-orange-500 px-3 py-2 text-xs font-semibold text-black hover:bg-orange-400"
+                                                        onClick={() => setPayingPayoutId(payout.id)}
+                                                        type="button"
+                                                    >
+                                                        Record payment
+                                                    </button>
+                                                ) : payout.status === 'Pending' ? (
+                                                    <span className="text-gray-500">—</span>
+                                                ) : (
+                                                    <div className="text-xs text-gray-300">
+                                                        <p>{payout.payment_method ?? 'Recorded'}</p>
+                                                        {payout.payment_reference && (
+                                                            <p className="text-gray-500">
+                                                                Ref: {payout.payment_reference}
+                                                            </p>
+                                                        )}
+                                                        {payout.paid_at && (
+                                                            <p className="text-gray-500">
+                                                                {new Date(payout.paid_at).toLocaleDateString()}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </td>
                                         </tr>
                                     ))
                                 ) : (
                                     <tr>
                                         <td
-                                            colSpan={5}
+                                            colSpan={6}
                                             className="px-6 py-10 text-center text-gray-500"
                                         >
                                             No royalty payouts have been recorded yet.
@@ -371,6 +429,11 @@ export default function Dashboard({
                         </table>
                     </div>
                 </div>}
+
+                <RoyaltyPayoutPaymentDialog
+                    payoutId={payingPayoutId}
+                    onClose={() => setPayingPayoutId(null)}
+                />
 
                 {/* FOOTER */}
                 <div className="mt-8 flex flex-col justify-between gap-2 border-t border-white/10 pt-5 text-xs text-gray-500 sm:flex-row">

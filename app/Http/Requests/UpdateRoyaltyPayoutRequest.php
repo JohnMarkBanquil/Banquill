@@ -15,10 +15,9 @@ class UpdateRoyaltyPayoutRequest extends FormRequest
     {
         return [
             'track_id' => 'required|exists:music_tracks,id',
-            'total_streams' => 'required|integer|min:10000',
-            'rate_per_stream' => 'required|numeric|min:0',
-            'platform_commission' => 'required|numeric|min:0',
-            'payout_status' => 'required|in:Pending,Paid',
+            'total_streams' => 'required|integer|min:10000|max:9007199254740991',
+            'rate_per_stream' => 'required|numeric|min:0|max:999999.999999',
+            'platform_commission' => 'required|numeric|min:0|max:999999999999.99',
         ];
     }
 
@@ -26,7 +25,6 @@ class UpdateRoyaltyPayoutRequest extends FormRequest
     {
         return [
             'total_streams.min' => 'At least 10,000 streams are required.',
-            'payout_status.in' => 'Status must be Pending or Paid.',
         ];
     }
 }

@@ -81,11 +81,14 @@ export default function CreateArtist() {
 
                             <input
                                 type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]{11}"
+                                maxLength={11}
                                 value={data.bank_account}
                                 onChange={(e) =>
-                                    setData('bank_account', e.target.value)
+                                    setData('bank_account', e.target.value.replace(/[^0-9]/g, '').slice(0, 11))
                                 }
-                                placeholder="Enter bank account number"
+                                placeholder="Enter 11-digit bank account number"
                                 className="w-full rounded-xl border border-white/10 bg-[#202024] px-4 py-3 text-white outline-none focus:border-orange-500"
                             />
 
@@ -96,7 +99,7 @@ export default function CreateArtist() {
                             )}
 
                             <p className="mt-2 text-xs text-gray-500">
-                                Spaces and special characters will be removed when saved.
+                                Enter exactly 11 digits.
                             </p>
                         </div>
 

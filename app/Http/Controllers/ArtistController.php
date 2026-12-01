@@ -19,7 +19,7 @@ class ArtistController extends Controller
 
         return Inertia::render('Artists/Index', [
             'artists' => Artist::query()
-                ->with(['musicTracks:id,artist_id'])
+                ->with(['musicTracks:id,artist_id,track_title'])
                 ->withCount('musicTracks')
                 ->when($search !== '', function (Builder $query) use ($search): void {
                     $query->where(function (Builder $query) use ($search): void {
@@ -52,7 +52,7 @@ class ArtistController extends Controller
     public function show(Artist $artist)
     {
         return Inertia::render('Artists/Show', [
-            'artist' => $artist->load('musicTracks:id,artist_id,track_title'),
+            'artist' => $artist->load('musicTracks:id,artist_id,track_title'),//CORRECT
         ]);
     }
 
@@ -65,11 +65,11 @@ class ArtistController extends Controller
 
     public function update(
         UpdateArtistRequest $request,
-        int $id,
+        Artist $artist,
         ArtistService $service
     ) {
         $service->updateArtist(
-            Artist::findOrFail($id),
+            $artist,
             $request->validated()
         );
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreRoyaltyPayoutRequest;
+use App\Http\Requests\MarkRoyaltyPayoutPaidRequest;
 use App\Http\Requests\UpdateRoyaltyPayoutRequest;
 use App\Models\MusicTrack;
 use App\Models\RoyaltyPayout;
@@ -72,5 +73,18 @@ class RoyaltyPayoutController extends Controller
         return redirect()->route('royalty-payouts.index')
             ->with('success', 'Royalty payout deleted successfully.');
             
+    }
+
+    public function markPaid(
+        MarkRoyaltyPayoutPaidRequest $request,
+        RoyaltyPayout $royalty_payout,
+        RoyaltyPayoutService $service
+    ) {
+        $service->markPaid(
+            $royalty_payout,
+            $request->validated('payment_method')
+        );
+
+        return back()->with('success', 'Royalty payout marked as paid.');
     }
 }

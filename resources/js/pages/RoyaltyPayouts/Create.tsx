@@ -16,6 +16,15 @@ type Props = {
     tracks: Track[];
 };
 
+const MAX_TOTAL_STREAMS = Number.MAX_SAFE_INTEGER;
+const MAX_RATE_PER_STREAM = 999999.999999;
+const MAX_PAYOUT_AMOUNT = 999999999999.99;
+const MAX_STREAM_DIGITS = 16;
+const MAX_RATE_WHOLE_DIGITS = 6;
+const MAX_RATE_DECIMAL_DIGITS = 6;
+const MAX_COMMISSION_WHOLE_DIGITS = 12;
+const MAX_COMMISSION_DECIMAL_DIGITS = 2;
+
 export default function Create({ tracks }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         track_id: '',
@@ -24,21 +33,46 @@ export default function Create({ tracks }: Props) {
         platform_commission: '',
     });
 
+    const updateNumericField = (
+        field: 'total_streams' | 'rate_per_stream' | 'platform_commission',
+        value: string,
+        maxWholeDigits: number,
+        maxDecimalDigits: number,
+        maxValue: number,
+    ) => {
+        const pattern = maxDecimalDigits > 0 ? /^\d*\.?\d*$/ : /^\d*$/;
+        if (!pattern.test(value)) return;
+
+        const [whole, fraction = ''] = value.split('.');
+        if (whole.length > maxWholeDigits || fraction.length > maxDecimalDigits) return;
+
+        const parsed = Number(value);
+        if (value !== '' && (!Number.isFinite(parsed) || parsed > maxValue)) return;
+
+        setData(field, value);
+    };
+
     const streams = Number(data.total_streams) || 0;
     const rate = Number(data.rate_per_stream) || 0;
     const commission = Number(data.platform_commission) || 0;
 
     const gross = Math.round(streams * rate * 100) / 100;
     const net = Math.round((gross - commission) * 100) / 100;
+    const grossExceedsLimit = !Number.isFinite(gross) || gross > MAX_PAYOUT_AMOUNT;
 
     const canSubmit =
         Number(data.track_id) > 0 &&
         streams >= 10000 &&
+        Number.isSafeInteger(streams) &&
+        streams <= MAX_TOTAL_STREAMS &&
         rate >= 0 &&
+        rate <= MAX_RATE_PER_STREAM &&
         data.rate_per_stream !== '' &&
         commission >= 0 &&
+        commission <= MAX_PAYOUT_AMOUNT &&
         data.platform_commission !== '' &&
-        commission <= gross;
+        commission <= gross &&
+        gross <= MAX_PAYOUT_AMOUNT;
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -73,8 +107,8 @@ export default function Create({ tracks }: Props) {
                     </div>
                 </div>
 
-                <form onSubmit={submit} className="grid gap-6 lg:grid-cols-3">
-                    <div className="space-y-5 rounded-xl border border-zinc-800 bg-zinc-900 p-6 lg:col-span-2">
+                <form onSubmit={submit} className="grid min-w-0 gap-6 lg:grid-cols-3">
+                    <div className="min-w-0 space-y-5 rounded-xl border border-zinc-800 bg-zinc-900 p-6 lg:col-span-2">
                         <h2 className="text-lg font-semibold">Payout Information</h2>
 
                         <div>
@@ -107,10 +141,19 @@ export default function Create({ tracks }: Props) {
                             </label>
 
                             <input
-                                type="number"
-                                min="10000"
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={MAX_STREAM_DIGITS}
                                 value={data.total_streams}
-                                onChange={(e) => setData('total_streams', e.target.value)}
+                                onChange={(e) =>
+                                    updateNumericField(
+                                        'total_streams',
+                                        e.target.value,
+                                        MAX_STREAM_DIGITS,
+                                        0,
+                                        MAX_TOTAL_STREAMS,
+                                    )
+                                }
                                 placeholder="Enter total streams"
                                 className="w-full rounded-lg border border-zinc-700 bg-zinc-800 p-3 text-white"
                             />
@@ -122,7 +165,7 @@ export default function Create({ tracks }: Props) {
                             )}
 
                             <p className="mt-1 text-xs text-gray-500">
-                                Minimum required: 10,000 streams.
+                                Minimum: 10,000 streams. Maximum: 16 digits.
                             </p>
                         </div>
 
@@ -132,11 +175,19 @@ export default function Create({ tracks }: Props) {
                             </label>
 
                             <input
-                                type="number"
-                                min="0"
-                                step="0.000001"
+                                type="text"
+                                inputMode="decimal"
+                                maxLength={MAX_RATE_WHOLE_DIGITS + MAX_RATE_DECIMAL_DIGITS + 1}
                                 value={data.rate_per_stream}
-                                onChange={(e) => setData('rate_per_stream', e.target.value)}
+                                onChange={(e) =>
+                                    updateNumericField(
+                                        'rate_per_stream',
+                                        e.target.value,
+                                        MAX_RATE_WHOLE_DIGITS,
+                                        MAX_RATE_DECIMAL_DIGITS,
+                                        MAX_RATE_PER_STREAM,
+                                    )
+                                }
                                 placeholder="Example: 0.005"
                                 className="w-full rounded-lg border border-zinc-700 bg-zinc-800 p-3 text-white"
                             />
@@ -146,6 +197,9 @@ export default function Create({ tracks }: Props) {
                                     {errors.rate_per_stream}
                                 </p>
                             )}
+                            <p className="mt-1 text-xs text-gray-500">
+                                Maximum: 6 digits before and after the decimal.
+                            </p>
                         </div>
 
                         <div>
@@ -154,11 +208,19 @@ export default function Create({ tracks }: Props) {
                             </label>
 
                             <input
-                                type="number"
-                                min="0"
-                                step="0.01"
+                                type="text"
+                                inputMode="decimal"
+                                maxLength={MAX_COMMISSION_WHOLE_DIGITS + MAX_COMMISSION_DECIMAL_DIGITS + 1}
                                 value={data.platform_commission}
-                                onChange={(e) => setData('platform_commission', e.target.value)}
+                                onChange={(e) =>
+                                    updateNumericField(
+                                        'platform_commission',
+                                        e.target.value,
+                                        MAX_COMMISSION_WHOLE_DIGITS,
+                                        MAX_COMMISSION_DECIMAL_DIGITS,
+                                        MAX_PAYOUT_AMOUNT,
+                                    )
+                                }
                                 placeholder="Enter commission amount"
                                 className="w-full rounded-lg border border-zinc-700 bg-zinc-800 p-3 text-white"
                             />
@@ -168,6 +230,9 @@ export default function Create({ tracks }: Props) {
                                     {errors.platform_commission}
                                 </p>
                             )}
+                            <p className="mt-1 text-xs text-gray-500">
+                                Maximum: 12 digits before and 2 after the decimal.
+                            </p>
                         </div>
 
                         <div className="rounded-lg border border-zinc-700 bg-zinc-800 p-3">
@@ -186,7 +251,7 @@ export default function Create({ tracks }: Props) {
                         </button>
                     </div>
 
-                    <div className="h-fit space-y-5 rounded-xl border border-zinc-800 bg-zinc-900 p-6">
+                    <div className="h-fit min-w-0 space-y-5 rounded-xl border border-zinc-800 bg-zinc-900 p-6">
                         <div className="flex items-center gap-2">
                             <Calculator className="text-orange-500" />
                             <h2 className="font-semibold">Earnings Calculator</h2>
@@ -195,27 +260,29 @@ export default function Create({ tracks }: Props) {
                         <div className="space-y-4">
                             <div>
                                 <p className="text-sm text-gray-400">Total Streams</p>
-                                <p className="text-xl font-semibold">
+                                <p className="break-all text-xl font-semibold">
                                     {streams.toLocaleString()}
                                 </p>
                             </div>
 
                             <div>
                                 <p className="text-sm text-gray-400">Gross Earnings</p>
-                                <p className="text-xl font-semibold">{money(gross)}</p>
+                                <p className="break-all text-xl font-semibold">
+                                    {grossExceedsLimit ? 'Exceeds payout limit' : money(gross)}
+                                </p>
                             </div>
 
                             <div>
                                 <p className="text-sm text-gray-400">Platform Commission</p>
-                                <p className="text-xl font-semibold text-red-400">
+                                <p className="break-all text-xl font-semibold text-red-400">
                                     -{money(commission)}
                                 </p>
                             </div>
 
                             <div className="border-t border-zinc-700 pt-4">
                                 <p className="text-sm text-gray-400">Net Payout</p>
-                                <p className="text-3xl font-bold text-green-400">
-                                    {money(net)}
+                                <p className="break-all text-3xl font-bold text-green-400">
+                                    {grossExceedsLimit ? 'Exceeds payout limit' : money(net)}
                                 </p>
                             </div>
                         </div>
@@ -236,6 +303,26 @@ export default function Create({ tracks }: Props) {
                         {commission > gross && (
                             <p className="text-sm text-red-400">
                                 Commission cannot exceed gross earnings.
+                            </p>
+                        )}
+
+                        {(streams > MAX_TOTAL_STREAMS ||
+                            !Number.isSafeInteger(streams)) && (
+                            <p className="text-sm text-red-400">
+                                Total streams exceed the maximum supported value.
+                            </p>
+                        )}
+
+                        {grossExceedsLimit && (
+                            <p className="text-sm text-red-400">
+                                Calculated gross earnings exceed the maximum supported payout.
+                            </p>
+                        )}
+
+                        {(rate > MAX_RATE_PER_STREAM ||
+                            commission > MAX_PAYOUT_AMOUNT) && (
+                            <p className="text-sm text-red-400">
+                                Entered amounts exceed the maximum supported value.
                             </p>
                         )}
                     </div>

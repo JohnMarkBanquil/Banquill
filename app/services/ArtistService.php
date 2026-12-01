@@ -58,9 +58,9 @@ class ArtistService
         if (array_key_exists('bank_account', $data)) {
             $data['bank_account'] = $this->normalizeBankAccount($data['bank_account']);
 
-            if ($data['bank_account'] === '') {
+            if (! preg_match('/^[0-9]{11}$/', $data['bank_account'])) {
                 throw ValidationException::withMessages([
-                    'bank_account' => 'Bank account must contain at least one letter or number.',
+                    'bank_account' => 'Bank account must contain exactly 11 digits.',
                 ]);
             }
         }
@@ -70,7 +70,7 @@ class ArtistService
 
     private function normalizeBankAccount(mixed $value): string
     {
-        return preg_replace('/[^A-Za-z0-9]/', '', trim((string) $value));
+        return preg_replace('/[^0-9]/', '', trim((string) $value));
     }
 
     private function generateArtistCode(): string

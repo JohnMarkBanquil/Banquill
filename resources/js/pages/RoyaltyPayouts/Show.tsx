@@ -7,6 +7,9 @@ type Payout = {
     platform_commission: string;
     net_payout: string;
     payout_status: string;
+    payment_method: string | null;
+    payment_reference: string | null;
+    paid_at: string | null;
     music_track?: {
         track_title: string;
         artist?: { artist_name: string };
@@ -34,6 +37,21 @@ export default function Show({ payout }: { payout: Payout }) {
                 },
                 { label: 'Net payout', value: payout.net_payout },
                 { label: 'Status', value: payout.payout_status },
+                ...(payout.payout_status === 'Paid'
+                    ? [
+                          { label: 'Payment method', value: payout.payment_method ?? '—' },
+                          {
+                              label: 'Transaction reference',
+                              value: payout.payment_reference ?? '—',
+                          },
+                          {
+                              label: 'Paid at',
+                              value: payout.paid_at
+                                  ? new Date(payout.paid_at).toLocaleString()
+                                  : '—',
+                          },
+                      ]
+                    : []),
             ]}
             routeName="royalty-payouts"
             title="Royalty Payout"

@@ -15,6 +15,9 @@ class RoyaltyPayout extends Model
         'platform_commission',
         'net_payout',
         'payout_status',
+        'payment_method',
+        'payment_reference',
+        'paid_at',
     ];
 
     protected function casts(): array
@@ -24,6 +27,7 @@ class RoyaltyPayout extends Model
             'gross_earnings' => 'decimal:2',
             'platform_commission' => 'decimal:2',
             'net_payout' => 'decimal:2',
+            'paid_at' => 'datetime',
         ];
     }
 

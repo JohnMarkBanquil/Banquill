@@ -13,23 +13,28 @@ Route::get('/', function () {
 })->name('home');
 
 Route::middleware(['auth'])->group(function () {
-
-    // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->middleware(['verified'])
         ->name('dashboard');
+
+    Route::middleware('admin')->group(function () {
+        Route::get('/artists/create', [ArtistController::class, 'create'])
+            ->name('artists.create');
+        Route::post('/artists', [ArtistController::class, 'store'])
+            ->name('artists.store');
+    });
+
+    Route::resource('artists', ArtistController::class)->except(['create', 'store']);
+    Route::resource('music-tracks', MusicTrackController::class);
 });
 
 Route::middleware(['auth', 'admin'])->group(function () {
-    // Artist management
-    Route::resource('artists', ArtistController::class);
+    Route::post(
+        '/royalty-payouts/{royalty_payout}/mark-paid',
+        [RoyaltyPayoutController::class, 'markPaid']
+    )->name('royalty-payouts.mark-paid');
 
-    // Music track management
-    Route::resource('music-tracks', MusicTrackController::class);
-
-    // Royalty payout management
     Route::resource('royalty-payouts', RoyaltyPayoutController::class);
-
 });
 
 require __DIR__.'/settings.php';

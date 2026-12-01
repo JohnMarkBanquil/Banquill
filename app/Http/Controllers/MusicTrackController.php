@@ -40,7 +40,7 @@ class MusicTrackController extends Controller
     public function create()
     {
         return Inertia::render('MusicTracks/Create', [
-            'artists' => Artist::select('id', 'artist_code', 'artist_name')
+            'artists' => Artist::select('id', 'artist_code', 'artist_name')//CORRECT
                 ->orderBy('artist_name')
                 ->get(),
         ]);
@@ -78,11 +78,11 @@ class MusicTrackController extends Controller
 
     public function update(
         UpdateMusicTrackRequest $request,
-        int $id,
+        MusicTrack $music_track,
         MusicTrackService $service
     ) {
         $service->updateTrack(
-            MusicTrack::findOrFail($id),
+            $music_track,
             $request->validated()
         );
 
