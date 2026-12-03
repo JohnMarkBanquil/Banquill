@@ -48,6 +48,7 @@ class RoyaltyPayoutManagementTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('RoyaltyPayouts/Index')
                 ->has('payouts')
+                ->has('tracks')
             );
     }
 

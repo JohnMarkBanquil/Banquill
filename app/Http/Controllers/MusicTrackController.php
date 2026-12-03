@@ -33,6 +33,9 @@ class MusicTrackController extends Controller
                 ->latest()
                 ->paginate(15)
                 ->withQueryString(),
+            'artists' => Artist::select('id', 'artist_code', 'artist_name')
+                ->orderBy('artist_name')
+                ->get(),
             'filters' => ['search' => $search],
         ]);
     }

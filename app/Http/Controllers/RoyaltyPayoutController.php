@@ -18,6 +18,7 @@ class RoyaltyPayoutController extends Controller
             'payouts' => RoyaltyPayout::with('musicTrack.artist')
                 ->latest()
                 ->get(),
+            'tracks' => MusicTrack::with('artist')->get(),
         ]);
     }
 

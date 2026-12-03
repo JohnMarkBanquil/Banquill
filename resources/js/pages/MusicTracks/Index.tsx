@@ -1,13 +1,12 @@
+import MusicTrackEditDialog from '@/components/music-track-edit-dialog';
+import type { MusicTrackEditArtist, MusicTrackEditData } from '@/components/music-track-edit-form';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus, Music, Search, Pencil, Trash2 } from 'lucide-react';
+import { Music, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-interface Track {
-    id: number;
-    track_title: string;
-    track_isrc: string;
+interface Track extends MusicTrackEditData {
     artist: {
         id: number;
         artist_name: string;
@@ -21,15 +20,15 @@ interface Props {
         links: { active: boolean; label: string; url: string | null }[];
         total: number;
     };
+    artists: MusicTrackEditArtist[];
     filters: { search: string };
 }
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Music Tracks', href: '/music-tracks' },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Music Tracks', href: '/music-tracks' }];
 
-export default function TracksIndex({ tracks, filters }: Props) {
+export default function TracksIndex({ tracks, artists, filters }: Props) {
     const [search, setSearch] = useState(filters.search);
+    const [editingTrack, setEditingTrack] = useState<Track | null>(null);
     const previousSearch = useRef(search);
 
     useEffect(() => {
@@ -62,20 +61,13 @@ export default function TracksIndex({ tracks, filters }: Props) {
             <Head title="Music Track Management" />
 
             <div className="min-h-screen bg-[#09090b] p-6 text-white">
-
                 <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
-                        <p className="text-sm font-semibold text-orange-500">
-                            MUSIC MANAGEMENT
-                        </p>
+                        <p className="text-sm font-semibold text-orange-500">MUSIC MANAGEMENT</p>
 
-                        <h1 className="mt-2 text-3xl font-bold">
-                            Music Tracks
-                        </h1>
+                        <h1 className="mt-2 text-3xl font-bold">Music Tracks</h1>
 
-                        <p className="mt-2 text-sm text-gray-400">
-                            Manage songs and connect them to registered artists.
-                        </p>
+                        <p className="mt-2 text-sm text-gray-400">Manage songs and connect them to registered artists.</p>
                     </div>
 
                     <Link
@@ -90,13 +82,9 @@ export default function TracksIndex({ tracks, filters }: Props) {
                 <div className="mb-6 rounded-2xl border border-white/10 bg-[#151518] p-5">
                     <div className="flex items-center justify-between">
                         <div>
-                            <p className="text-sm text-gray-400">
-                                Total Music Tracks
-                            </p>
+                            <p className="text-sm text-gray-400">Total Music Tracks</p>
 
-                            <h2 className="mt-2 text-3xl font-bold">
-                                {tracks.total}
-                            </h2>
+                            <h2 className="mt-2 text-3xl font-bold">{tracks.total}</h2>
                         </div>
 
                         <Music size={30} className="text-orange-500" />
@@ -104,27 +92,23 @@ export default function TracksIndex({ tracks, filters }: Props) {
                 </div>
 
                 <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#151518]">
-
                     <div className="border-b border-white/10 p-5">
                         <div className="relative max-w-md">
-                            <Search
-                                size={18}
-                                className="absolute left-3 top-3 text-gray-500"
-                            />
+                            <Search size={18} className="absolute top-3 left-3 text-gray-500" />
 
                             <input
                                 type="text"
                                 placeholder="Search title, ISRC, or artist..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                className="w-full rounded-xl border border-white/10 bg-[#202024] py-3 pl-10 pr-4 text-sm text-white outline-none focus:border-orange-500"
+                                className="w-full rounded-xl border border-white/10 bg-[#202024] py-3 pr-4 pl-10 text-sm text-white outline-none focus:border-orange-500"
                             />
                         </div>
                     </div>
 
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
-                            <thead className="bg-[#202024] text-xs uppercase text-gray-400">
+                            <thead className="bg-[#202024] text-xs text-gray-400 uppercase">
                                 <tr>
                                     <th className="px-6 py-4">Track Title</th>
                                     <th className="px-6 py-4">ISRC Code</th>
@@ -136,7 +120,7 @@ export default function TracksIndex({ tracks, filters }: Props) {
                             <tbody className="divide-y divide-white/5">
                                 {tracks.data.map((track) => (
                                     <tr key={track.id} className="hover:bg-white/[0.03]">
-                                        <td className="whitespace-nowrap px-6 py-5 font-semibold">
+                                        <td className="px-6 py-5 font-semibold whitespace-nowrap">
                                             <div className="flex items-center gap-3">
                                                 <div className="rounded-lg bg-orange-500/10 p-2">
                                                     <Music size={18} className="text-orange-500" />
@@ -146,27 +130,22 @@ export default function TracksIndex({ tracks, filters }: Props) {
                                             </div>
                                         </td>
 
-                                        <td className="whitespace-nowrap px-6 py-5 font-mono text-orange-400">
-                                            {track.track_isrc}
-                                        </td>
+                                        <td className="px-6 py-5 font-mono whitespace-nowrap text-orange-400">{track.track_isrc}</td>
 
-                                        <td className="whitespace-nowrap px-6 py-5 text-gray-300">
-                                            {track.artist?.artist_name ?? 'Unknown artist'}
-                                        </td>
+                                        <td className="px-6 py-5 whitespace-nowrap text-gray-300">{track.artist?.artist_name ?? 'Unknown artist'}</td>
 
-                                        <td className="whitespace-nowrap px-6 py-5">
+                                        <td className="px-6 py-5 whitespace-nowrap">
                                             <div className="flex items-center gap-3">
-                                                <Link
-                                                    href={`/music-tracks/${track.id}/edit`}
+                                                <button
+                                                    type="button"
+                                                    aria-label={`Edit track ${track.track_title}`}
+                                                    onClick={() => setEditingTrack(track)}
                                                     className="text-blue-400 hover:text-blue-300"
                                                 >
                                                     <Pencil size={18} />
-                                                </Link>
+                                                </button>
 
-                                                <button
-                                                    onClick={() => deleteTrack(track.id)}
-                                                    className="text-red-400 hover:text-red-300"
-                                                >
+                                                <button onClick={() => deleteTrack(track.id)} className="text-red-400 hover:text-red-300">
                                                     <Trash2 size={18} />
                                                 </button>
                                             </div>
@@ -198,16 +177,14 @@ export default function TracksIndex({ tracks, filters }: Props) {
                                 {link.label.replace('&laquo;', '«').replace('&raquo;', '»')}
                             </Link>
                         ) : (
-                            <span
-                                className="rounded border border-white/10 px-3 py-1 text-gray-500"
-                                key={`${link.label}-${index}`}
-                            >
+                            <span className="rounded border border-white/10 px-3 py-1 text-gray-500" key={`${link.label}-${index}`}>
                                 {link.label.replace('&laquo;', '«').replace('&raquo;', '»')}
                             </span>
                         ),
                     )}
                 </nav>
             </div>
+            <MusicTrackEditDialog track={editingTrack} artists={artists} onClose={() => setEditingTrack(null)} />
         </AppLayout>
     );
 }

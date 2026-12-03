@@ -86,6 +86,7 @@ class MusicTrackManagementTest extends TestCase
                 ->has('tracks.data', 15)
                 ->where('tracks.total', 16)
                 ->has('tracks.data.0.artist')
+                ->has('artists')
         );
     }
 
